@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>My Work Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --border: #2a2a4a;
+    --text: #e8e8f0;
+    --muted: #888aaa;
+    --pink: #ff6b9d;
+    --purple: #a855f7;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --orange: #f97316;
+    --red: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--pink), var(--purple), var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-left p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(168,85,247,0.4); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--purple); color: var(--text); }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+  .stats-section { padding: 28px 0 0; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+  .stat-card.pink::before { background: linear-gradient(90deg, var(--pink), var(--purple)); }
+  .stat-card.blue::before { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+  .stat-card.green::before { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+  .stat-card.orange::before { background: linear-gradient(90deg, var(--orange), var(--yellow)); }
+
+  .stat-icon { font-size: 24px; margin-bottom: 12px; }
+  .stat-value { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .stat-card.pink .stat-value { color: var(--pink); }
+  .stat-card.blue .stat-value { color: var(--blue); }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.orange .stat-value { color: var(--orange); }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  .type-breakdown {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    align-items: center;
+  }
+
+  .type-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.06);
+  }
+  .type-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Sync status bar */
+  #syncBar {
+    display: none;
+    padding: 10px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    align-items: center;
+    gap: 10px;
+  }
+  #syncBar.syncing { display: flex; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: var(--blue); }
+  #syncBar.success { display: flex; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3); color: var(--green); }
+  #syncBar.error   { display: flex; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .quick-add-wrap { display: flex; gap: 8px; flex: 1; min-width: 240px; }
+
+  input[type="text"], select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    padding: 9px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(168,85,247,0.15);
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+  #quickInput { flex: 1; }
+  .filter-group { display: flex; gap: 8px; }
+  select { cursor: pointer; }
+  select option { background: var(--surface2); }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); border-bottom: 1px solid var(--border); }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s; }
+  tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+
+  .task-name { font-weight: 600; color: var(--text); max-width: 200px; }
+  .task-name a { color: inherit; text-decoration: none; }
+  .task-name a:hover { color: var(--purple); }
+
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-wip    { background: rgba(250,204,21,0.15); color: var(--yellow); border: 1px solid rgba(250,204,21,0.3); }
+  .status-review { background: rgba(249,115,22,0.15); color: var(--orange); border: 1px solid rgba(249,115,22,0.3); }
+  .status-done   { background: rgba(34,197,94,0.15);  color: var(--green);  border: 1px solid rgba(34,197,94,0.3); }
+
+  .audience-badge { font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 10px; }
+  .wc { font-weight: 600; color: var(--cyan); font-size: 13px; }
+  .wc-empty { color: var(--muted); }
+  .date-col { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  .actions { display: flex; gap: 6px; }
+  .act-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+  }
+  .act-edit { background: rgba(168,85,247,0.15); color: var(--purple); }
+  .act-edit:hover { background: rgba(168,85,247,0.3); }
+  .act-del { background: rgba(239,68,68,0.12); color: var(--red); }
+  .act-del:hover { background: rgba(239,68,68,0.25); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+  .empty-state span { color: var(--purple); font-weight: 600; }
+
+  /* Setup banner */
+  #setupBanner {
+    background: linear-gradient(135deg, rgba(250,204,21,0.1), rgba(249,115,22,0.1));
+    border: 1px solid rgba(250,204,21,0.3);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  #setupBanner h3 { font-size: 15px; color: var(--yellow); margin-bottom: 8px; }
+  #setupBanner p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  #setupBanner code {
+    background: rgba(255,255,255,0.08);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+    animation: slideUp 0.25s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .modal-title {
+    font-size: 18px; font-weight: 700;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.08); border: none; color: var(--muted);
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .modal-close:hover { background: rgba(239,68,68,0.2); color: var(--red); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-field.full { grid-column: 1 / -1; }
+
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  input[type="text"].modal-input,
+  input[type="date"].modal-input,
+  input[type="number"].modal-input,
+  input[type="url"].modal-input,
+  select.modal-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.2s;
+  }
+  input[type="text"].modal-input:focus,
+  input[type="date"].modal-input:focus,
+  input[type="number"].modal-input:focus,
+  input[type="url"].modal-input:focus,
+  select.modal-select:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(168,85,247,0.15);
+  }
+  input[type="date"].modal-input { color-scheme: dark; }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  .btn-save {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; padding: 10px 24px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-save:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(168,85,247,0.4); }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-cancel {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--purple); color: var(--text); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .controls { flex-direction: column; }
+    th:nth-child(n+5), td:nth-child(n+5) { display: none; }
+    header { padding: 14px 16px; }
+    .container { padding: 0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>✨ My Work Tracker</h1>
+    <p>All additional work · Samco</p>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-primary" onclick="openModal()">+ Add Task</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats-section">
+
+    <div id="setupBanner" style="display:none;">
+      <h3>⚙️ One-time setup needed</h3>
+      <p>To enable auto-save to Google Sheets, you need to set up a free Apps Script. Follow the guide in the README, then paste your <code>Script URL</code> at the top of this page's code where it says <code>SCRIPT_URL</code>.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card pink">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value" id="statMonthTasks">0</div>
+        <div class="stat-label">Tasks this month</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon">✍️</div>
+        <div class="stat-value" id="statMonthWords">0</div>
+        <div class="stat-label">Words this month</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="statMonthDone">0</div>
+        <div class="stat-label">Completed this month</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon">🗂️</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">All-time total</div>
+      </div>
+    </div>
+
+    <div class="type-breakdown" id="typeBreakdown">
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">This month →</span>
+    </div>
+
+    <div id="syncBar">
+      <div class="spinner" id="syncSpinner"></div>
+      <span id="syncMsg">Saving...</span>
+    </div>
+
+    <div class="controls">
+      <div class="quick-add-wrap">
+        <input type="text" id="quickInput" placeholder="Task name → press Enter to add…" onkeydown="handleQuickAdd(event)"/>
+        <button class="btn btn-primary" onclick="handleQuickAddBtn()">+ Add</button>
+      </div>
+      <div class="filter-group">
+        <select id="filterMonth" onchange="renderTable()">
+          <option value="">All months</option>
+        </select>
+        <select id="filterType" onchange="renderTable()">
+          <option value="">All types</option>
+          <option value="blog">Blog writing</option>
+          <option value="help">Help article / FAQ</option>
+          <option value="internal">Internal communication</option>
+          <option value="assessment">Assessment / question bank</option>
+          <option value="ecourse">E-course video</option>
+          <option value="nism">NISM / certification prep</option>
+          <option value="sales">Sales / comparison doc</option>
+          <option value="adhoc">Ad hoc</option>
+        </select>
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="">All statuses</option>
+          <option value="WIP">WIP</option>
+          <option value="Review">Review</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Audience</th>
+            <th>Words</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="taskBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="emoji">📭</div>
+        <p>No tasks here yet.<br>Type a task name above and press <span>Enter</span> to add one!</p>
+      </div>
+      <div id="loadingState" class="empty-state">
+        <div class="emoji">⏳</div>
+        <p>Loading your tasks...</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add new task</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label>Task name *</label>
+        <input type="text" class="modal-input" id="fName" placeholder="e.g. Blog: Top 5 Mutual Funds for 2026"/>
+      </div>
+      <div class="form-field">
+        <label>Task type</label>
+        <select class="modal-select" id="fType">
+          <option value="blog">Blog writing</option>
+          <option value="help">Help article / FAQ</option>
+          <option value="internal">Internal communication</option>
+          <option value="assessment">Assessment / question bank</option>
+          <option value="ecourse">E-course video</option>
+          <option value="nism">NISM / certification prep</option>
+          <option value="sales">Sales / comparison doc</option>
+          <option value="adhoc">Ad hoc</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Status</label>
+        <select class="modal-select" id="fStatus">
+          <option value="WIP">WIP</option>
+          <option value="Review">Review</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Date submitted</label>
+        <input type="date" class="modal-input" id="fDate"/>
+      </div>
+      <div class="form-field">
+        <label>Audience</label>
+        <select class="modal-select" id="fAudience">
+          <option value="Internal">Internal</option>
+          <option value="External">External</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label>Word count (optional)</label>
+        <input type="number" class="modal-input" id="fWordcount" placeholder="e.g. 800" min="0"/>
+      </div>
+      <div class="form-field full">
+        <label>Link to document (optional)</label>
+        <input type="url" class="modal-input" id="fLink" placeholder="https://docs.google.com/…"/>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" id="saveBtn" onclick="saveTask()">Save task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PASTE YOUR APPS SCRIPT URL HERE after setup ──
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzvw2qUCcsLGX05wMqPhwN3h97TywYmgvkOr_J6khUI3XwGNklnYkVsXvHy7Dm31zDF/exec';
+
+const TYPE_META = {
+  blog:       { label: 'Blog writing',             color: '#ff6b9d' },
+  help:       { label: 'Help article / FAQ',        color: '#06b6d4' },
+  internal:   { label: 'Internal communication',    color: '#a855f7' },
+  assessment: { label: 'Assessment / question bank', color: '#facc15' },
+  ecourse:    { label: 'E-course video',             color: '#f97316' },
+  nism:       { label: 'NISM / certification prep',  color: '#22c55e' },
+  sales:      { label: 'Sales / comparison doc',     color: '#3b82f6' },
+  adhoc:      { label: 'Ad hoc',                     color: '#888aaa' },
+};
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let tasks = [];
+let editingId = null;
+
+async function init() {
+  populateMonthFilter();
+  setDefaultDate();
+
+  if (SCRIPT_URL === 'YOUR_SCRIPT_URL_HERE') {
+    document.getElementById('setupBanner').style.display = 'block';
+    // fallback: load from localStorage
+    const saved = localStorage.getItem('wt_tasks');
+    tasks = saved ? JSON.parse(saved) : [];
+    document.getElementById('loadingState').style.display = 'none';
+    renderAll();
+    return;
+  }
+
+  showSync('syncing', 'Loading your tasks…');
+  try {
+    const res = await fetch(SCRIPT_URL + '?action=get');
+    const data = await res.json();
+    tasks = data || [];
+    showSync('success', '✓ Tasks loaded');
+    setTimeout(hideSync, 2000);
+  } catch(e) {
+    showSync('error', 'Could not load from Google Sheets — showing local data');
+    const saved = localStorage.getItem('wt_tasks');
+    tasks = saved ? JSON.parse(saved) : [];
+    setTimeout(hideSync, 3000);
+  }
+  document.getElementById('loadingState').style.display = 'none';
+  renderAll();
+}
+
+function populateMonthFilter() {
+  const sel = document.getElementById('filterMonth');
+  const year = new Date().getFullYear();
+  for (let m = 0; m < 12; m++) {
+    const val = year + '-' + String(m+1).padStart(2,'0');
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = MONTHS[m];
+    sel.appendChild(opt);
+  }
+  const now = new Date();
+  const key = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  for (let o of sel.options) { if (o.value === key) { o.selected = true; break; } }
+}
+
+function setDefaultDate() {
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+}
+
+function showSync(type, msg) {
+  const bar = document.getElementById('syncBar');
+  bar.className = '';
+  bar.classList.add(type);
+  document.getElementById('syncMsg').textContent = msg;
+  document.getElementById('syncSpinner').style.display = type === 'syncing' ? 'block' : 'none';
+}
+function hideSync() { document.getElementById('syncBar').className = ''; }
+
+function renderAll() { renderStats(); renderTable(); }
+
+function getMonthFilter() { return document.getElementById('filterMonth').value; }
+function getTypeFilter()  { return document.getElementById('filterType').value; }
+function getStatusFilter(){ return document.getElementById('filterStatus').value; }
+
+function tasksThisMonth() {
+  const now = new Date();
+  const key = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  return tasks.filter(t => t.date && t.date.startsWith(key));
+}
+
+function renderStats() {
+  const ym = getMonthFilter();
+  const mt = ym ? tasks.filter(t => t.date && t.date.startsWith(ym)) : tasksThisMonth();
+
+  document.getElementById('statMonthTasks').textContent = mt.length;
+  document.getElementById('statMonthWords').textContent = mt.reduce((s,t)=>s+(parseInt(t.wordcount)||0),0).toLocaleString();
+  document.getElementById('statMonthDone').textContent = mt.filter(t=>t.status==='Done').length;
+  document.getElementById('statTotal').textContent = tasks.length;
+
+  const bd = document.getElementById('typeBreakdown');
+  const counts = {};
+  mt.forEach(t => { counts[t.type] = (counts[t.type]||0)+1; });
+  bd.innerHTML = '<span style="font-size:12px;color:var(--muted);font-weight:600;">' + (ym ? MONTHS[parseInt(ym.split('-')[1])-1] : 'This month') + ' →</span>';
+  Object.entries(counts).forEach(([type,count]) => {
+    const m = TYPE_META[type] || {label:type, color:'#888'};
+    const pill = document.createElement('div');
+    pill.className = 'type-pill';
+    pill.innerHTML = `<span class="type-dot" style="background:${m.color}"></span>${m.label} <strong>${count}</strong>`;
+    bd.appendChild(pill);
+  });
+  if (!Object.keys(counts).length) {
+    bd.innerHTML += '<span style="font-size:12px;color:var(--muted);">No tasks yet</span>';
+  }
+}
+
+function renderTable() {
+  renderStats();
+  const ym = getMonthFilter();
+  const type = getTypeFilter();
+  const status = getStatusFilter();
+
+  let filtered = tasks;
+  if (ym)     filtered = filtered.filter(t => t.date && t.date.startsWith(ym));
+  if (type)   filtered = filtered.filter(t => t.type === type);
+  if (status) filtered = filtered.filter(t => t.status === status);
+
+  const tbody = document.getElementById('taskBody');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = filtered.map(t => {
+    const meta = TYPE_META[t.type] || {label:t.type||'—', color:'#888'};
+    const statusClass = 'status-' + (t.status||'WIP').toLowerCase();
+    const dateStr = t.date ? new Date(t.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : '—';
+    const nameCell = t.link ? `<a href="${esc(t.link)}" target="_blank">${esc(t.name)}</a>` : esc(t.name);
+    const wc = t.wordcount ? `<span class="wc">${parseInt(t.wordcount).toLocaleString()}</span>` : `<span class="wc-empty">—</span>`;
+    return `<tr>
+      <td class="task-name">${nameCell}</td>
+      <td><span class="type-badge" style="background:${meta.color}20;color:${meta.color};border:1px solid ${meta.color}40">
+        <span style="width:6px;height:6px;border-radius:50%;background:${meta.color};display:inline-block"></span>${meta.label}
+      </span></td>
+      <td class="date-col">${dateStr}</td>
+      <td><span class="status-badge ${statusClass}">${t.status||'WIP'}</span></td>
+      <td><span class="audience-badge">${t.audience||'—'}</span></td>
+      <td>${wc}</td>
+      <td><div class="actions">
+        <button class="act-btn act-edit" onclick="editTask('${t.id}')">Edit</button>
+        <button class="act-btn act-del" onclick="deleteTask('${t.id}')">Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function handleQuickAdd(e) { if (e.key === 'Enter') handleQuickAddBtn(); }
+function handleQuickAddBtn() {
+  const val = document.getElementById('quickInput').value.trim();
+  if (!val) return;
+  document.getElementById('fName').value = val;
+  document.getElementById('quickInput').value = '';
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add new task';
+  setDefaultDate();
+  document.getElementById('fType').value = 'blog';
+  document.getElementById('fStatus').value = 'WIP';
+  document.getElementById('fAudience').value = 'Internal';
+  document.getElementById('fWordcount').value = '';
+  document.getElementById('fLink').value = '';
+  openModal();
+}
+
+function openModal(task) {
+  if (task) {
+    document.getElementById('modalTitle').textContent = 'Edit task';
+    document.getElementById('fName').value = task.name || '';
+    document.getElementById('fType').value = task.type || 'blog';
+    document.getElementById('fStatus').value = task.status || 'WIP';
+    document.getElementById('fDate').value = task.date || '';
+    document.getElementById('fAudience').value = task.audience || 'Internal';
+    document.getElementById('fWordcount').value = task.wordcount || '';
+    document.getElementById('fLink').value = task.link || '';
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+async function saveTask() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('fName').focus(); return; }
+
+  const task = {
+    id: editingId || 'task_' + Date.now(),
+    name,
+    type: document.getElementById('fType').value,
+    status: document.getElementById('fStatus').value,
+    date: document.getElementById('fDate').value,
+    audience: document.getElementById('fAudience').value,
+    wordcount: parseInt(document.getElementById('fWordcount').value) || 0,
+    link: document.getElementById('fLink').value.trim(),
+  };
+
+  // Update local state
+  if (editingId) {
+    const idx = tasks.findIndex(t => t.id === editingId);
+    if (idx > -1) tasks[idx] = task;
+  } else {
+    tasks.unshift(task);
+  }
+
+  // Save to localStorage always
+  localStorage.setItem('wt_tasks', JSON.stringify(tasks));
+
+  closeModal();
+  renderAll();
+
+  // Save to Google Sheets if configured
+  if (SCRIPT_URL !== 'YOUR_SCRIPT_URL_HERE') {
+    showSync('syncing', 'Saving to Google Sheets…');
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: editingId ? 'update' : 'add', task }),
+      });
+      showSync('success', '✓ Saved to Google Sheets!');
+      setTimeout(hideSync, 2500);
+    } catch(e) {
+      showSync('error', 'Saved locally — could not reach Google Sheets');
+      setTimeout(hideSync, 3000);
+    }
+  }
+
+  editingId = null;
+}
+
+async function editTask(id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit task';
+  openModal(task);
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  localStorage.setItem('wt_tasks', JSON.stringify(tasks));
+  renderAll();
+
+  if (SCRIPT_URL !== 'YOUR_SCRIPT_URL_HERE') {
+    showSync('syncing', 'Deleting from Google Sheets…');
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete', id }),
+      });
+      showSync('success', '✓ Deleted');
+      setTimeout(hideSync, 2000);
+    } catch(e) {
+      showSync('error', 'Deleted locally — could not reach Google Sheets');
+      setTimeout(hideSync, 3000);
+    }
+  }
+}
+
+init();
+</script>
+</body>
+</html>
